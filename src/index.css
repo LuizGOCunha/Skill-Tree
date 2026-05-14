@@ -290,14 +290,26 @@ body {
   box-shadow:
     0 0 18px 5px var(--c-root-glow),
     inset 0 0 14px rgba(0,0,0,.7);
-  animation: pulse-root 3s ease-in-out infinite;
 }
 .skill-node--root .skill-node__label { color: var(--c-root-border); font-size: 14px; }
 .skill-node--root .skill-node__icon  { font-size: 22px; color: var(--c-root-border); }
 
+/* Pulse via opacity on a pseudo-element — GPU composite, zero repaint cost */
+.skill-node--root::after {
+  content: '';
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--c-root-glow) 0%, transparent 65%);
+  pointer-events: none;
+  animation: pulse-root 3s ease-in-out infinite;
+  will-change: opacity;
+  z-index: -1;
+}
+
 @keyframes pulse-root {
-  0%, 100% { box-shadow: 0 0 18px 5px var(--c-root-glow), inset 0 0 14px rgba(0,0,0,.7); }
-  50%       { box-shadow: 0 0 30px 10px var(--c-root-glow), inset 0 0 14px rgba(0,0,0,.7); }
+  0%, 100% { opacity: 0.45; }
+  50%       { opacity: 1; }
 }
 
 /* Keystone */
@@ -376,10 +388,15 @@ body {
   background: rgba(180, 110, 20, 0.55) !important;
   border: 1.5px solid rgba(220, 160, 50, 0.7) !important;
   box-shadow: 0 0 5px 1px rgba(200, 130, 30, 0.4) !important;
-  opacity: 1 !important;
-  transition: background 0.15s, box-shadow 0.15s, transform 0.1s !important;
+  opacity: 0 !important;
+  transition: opacity 0.15s, background 0.15s, box-shadow 0.15s, transform 0.1s !important;
   z-index: 10;
   cursor: crosshair !important;
+}
+
+/* Reveal on node hover */
+.react-flow__node:hover .skill-handle.react-flow__handle {
+  opacity: 1 !important;
 }
 
 /* Push handles 3 px outside the node border so they read as "connection spokes" */
