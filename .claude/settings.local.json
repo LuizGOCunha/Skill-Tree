@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(del src\\\\App.css)",
+      "Bash(del src\\\\assets\\\\react.svg)",
+      "Bash(del src\\\\assets\\\\vite.svg)",
+      "Bash(del src\\\\assets\\\\hero.png)",
+      "Bash(npx tsc *)"
+    ]
+  }
+}

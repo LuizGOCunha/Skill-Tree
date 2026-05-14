@@ -1,0 +1,54 @@
+{
+  "nodes": [
+    {
+      "id": "root",
+      "type": "skill",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "data": {
+        "title": "Core",
+        "description": "",
+        "tier": "root"
+      },
+      "measured": {
+        "width": 88,
+        "height": 88
+      },
+      "selected": false
+    },
+    {
+      "id": "skill-1778785709011",
+      "type": "skill",
+      "position": {
+        "x": -234.125,
+        "y": 10.875
+      },
+      "data": {
+        "title": "Exemplo",
+        "description": "",
+        "tier": "small"
+      },
+      "measured": {
+        "width": 32,
+        "height": 32
+      },
+      "selected": true,
+      "dragging": false
+    }
+  ],
+  "edges": [
+    {
+      "source": "skill-1778785709011",
+      "sourceHandle": "r",
+      "target": "root",
+      "targetHandle": "l",
+      "id": "edge-1778785730908",
+      "type": "skill",
+      "data": {
+        "kind": "connection"
+      }
+    }
+  ]
+}

@@ -1,0 +1,177 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e6]: ✦
+      - generic [ref=e7]: Skill Tree
+    - generic [ref=e8]:
+      - button "+ Add Node" [ref=e9] [cursor=pointer]
+      - button "⟳ Auto Layout" [ref=e10] [cursor=pointer]
+      - button "— Connection" [ref=e11] [cursor=pointer]
+    - generic [ref=e12]:
+      - button "Reset" [ref=e13] [cursor=pointer]
+      - button "Export" [ref=e14] [cursor=pointer]
+      - button "Import" [ref=e15] [cursor=pointer]
+  - generic [ref=e16]:
+    - application [ref=e17]:
+      - generic [ref=e19]:
+        - generic:
+          - generic:
+            - img:
+              - group "Edge from root to tech" [ref=e20] [cursor=pointer]
+            - img:
+              - group "Edge from root to lead" [ref=e23] [cursor=pointer]
+            - img:
+              - group "Edge from root to comm" [ref=e26] [cursor=pointer]
+            - img:
+              - group "Edge from root to strat" [ref=e29] [cursor=pointer]
+            - img:
+              - group "Edge from tech to eng" [ref=e32] [cursor=pointer]
+            - img:
+              - group "Edge from tech to arch" [ref=e35] [cursor=pointer]
+            - img:
+              - group "Edge from lead to people"
+            - img:
+              - group "Edge from lead to vision" [ref=e38] [cursor=pointer]
+            - img:
+              - group "Edge from comm to write" [ref=e41] [cursor=pointer]
+            - img:
+              - group "Edge from comm to speak" [ref=e44] [cursor=pointer]
+            - img:
+              - group "Edge from strat to anlys" [ref=e47] [cursor=pointer]
+            - img:
+              - group "Edge from strat to exec" [ref=e50] [cursor=pointer]
+            - img:
+              - group "Edge from eng to fe" [ref=e53] [cursor=pointer]
+            - img:
+              - group "Edge from eng to be" [ref=e56] [cursor=pointer]
+            - img:
+              - group "Edge from eng to devops" [ref=e59] [cursor=pointer]
+            - img:
+              - group "Edge from arch to sys" [ref=e62] [cursor=pointer]
+            - img:
+              - group "Edge from arch to patt" [ref=e65] [cursor=pointer]
+            - img:
+              - group "Edge from people to ment" [ref=e68] [cursor=pointer]
+            - img:
+              - group "Edge from people to del" [ref=e71] [cursor=pointer]
+            - img:
+              - group "Edge from vision to okr" [ref=e74] [cursor=pointer]
+            - img:
+              - group "Edge from vision to road" [ref=e77] [cursor=pointer]
+            - img:
+              - group "Edge from write to docs" [ref=e80] [cursor=pointer]
+            - img:
+              - group "Edge from write to story" [ref=e83] [cursor=pointer]
+            - img:
+              - group "Edge from speak to pres" [ref=e86] [cursor=pointer]
+            - img:
+              - group "Edge from anlys to data" [ref=e89] [cursor=pointer]
+            - img:
+              - group "Edge from exec to pm" [ref=e92] [cursor=pointer]
+            - img:
+              - group "Edge from tech to strat" [ref=e95] [cursor=pointer]
+            - img:
+              - group "Edge from lead to comm" [ref=e98] [cursor=pointer]
+          - generic:
+            - group [ref=e101]:
+              - generic "Core" [ref=e102] [cursor=pointer]:
+                - generic [ref=e108]: ✦
+                - generic: Core
+            - group [ref=e109]:
+              - generic "Technical" [ref=e110] [cursor=pointer]:
+                - generic [ref=e116]: ◆
+                - generic: Technical
+            - group [ref=e117]:
+              - generic "Leadership" [ref=e118] [cursor=pointer]:
+                - generic [ref=e124]: ◆
+                - generic: Leadership
+            - group [ref=e125]:
+              - generic "Communication" [ref=e126] [cursor=pointer]:
+                - generic [ref=e132]: ◆
+                - generic: Communication
+            - group [ref=e133]:
+              - generic "Strategic" [ref=e134] [cursor=pointer]:
+                - generic [ref=e140]: ◆
+                - generic: Strategic
+            - group [ref=e141]:
+              - generic "Engineering" [ref=e142] [cursor=pointer]:
+                - generic: Engineering
+            - group [ref=e148]:
+              - generic "Architecture" [ref=e149] [cursor=pointer]:
+                - generic: Architecture
+            - group [ref=e155]:
+              - generic "People Skills" [ref=e156] [cursor=pointer]:
+                - generic: People Skills
+            - group [ref=e162]:
+              - generic "Vision" [ref=e163] [cursor=pointer]:
+                - generic: Vision
+            - group [ref=e169]:
+              - generic "Writing" [ref=e170] [cursor=pointer]:
+                - generic: Writing
+            - group [ref=e176]:
+              - generic "Speaking" [ref=e177] [cursor=pointer]:
+                - generic: Speaking
+            - group [ref=e183]:
+              - generic "Analysis" [ref=e184] [cursor=pointer]:
+                - generic: Analysis
+            - group [ref=e190]:
+              - generic "Execution" [ref=e191] [cursor=pointer]:
+                - generic: Execution
+            - group [ref=e197]:
+              - generic "Frontend" [ref=e198] [cursor=pointer]:
+                - generic: Frontend
+            - group [ref=e204]:
+              - generic "Backend" [ref=e205] [cursor=pointer]:
+                - generic: Backend
+            - group [ref=e211]:
+              - generic "DevOps" [ref=e212] [cursor=pointer]:
+                - generic: DevOps
+            - group [ref=e218]:
+              - generic "System Design" [ref=e219] [cursor=pointer]:
+                - generic: System Design
+            - group [ref=e225]:
+              - generic "Design Patterns" [ref=e226] [cursor=pointer]:
+                - generic: Design Patterns
+            - group [ref=e232]:
+              - generic "Mentoring" [ref=e233] [cursor=pointer]:
+                - generic: Mentoring
+            - group [ref=e239]:
+              - generic "Delegation" [ref=e240] [cursor=pointer]:
+                - generic: Delegation
+            - group [ref=e246]:
+              - generic "OKRs" [ref=e247] [cursor=pointer]:
+                - generic: OKRs
+            - group [ref=e253]:
+              - generic "Roadmapping" [ref=e254] [cursor=pointer]:
+                - generic: Roadmapping
+            - group [ref=e260]:
+              - generic "Technical Docs" [ref=e261] [cursor=pointer]:
+                - generic: Technical Docs
+            - group [ref=e267]:
+              - generic "Storytelling" [ref=e268] [cursor=pointer]:
+                - generic: Storytelling
+            - group [ref=e274]:
+              - generic "Presentations" [ref=e275] [cursor=pointer]:
+                - generic: Presentations
+            - group [ref=e281]:
+              - generic "Data Literacy" [ref=e282] [cursor=pointer]:
+                - generic: Data Literacy
+            - group [ref=e288]:
+              - generic "Project Mgmt" [ref=e289] [cursor=pointer]:
+                - generic: Project Mgmt
+      - img
+      - generic "Control Panel" [ref=e295]:
+        - button "Zoom In" [ref=e296] [cursor=pointer]:
+          - img [ref=e297]
+        - button "Zoom Out" [ref=e299] [cursor=pointer]:
+          - img [ref=e300]
+        - button "Fit View" [ref=e302] [cursor=pointer]:
+          - img [ref=e303]
+    - generic:
+      - text: Core
+      - text: Keystone
+      - text: Notable
+      - text: Small
+      - text: Connection
+      - text: Affinity
+    - generic: Double-click canvas to add node · hover node then drag a dot to connect · click node to edit
