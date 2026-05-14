@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import type { SkillNode } from '../types';
 
-const TIER_SIZE: Record<string, number> = {
+export const TIER_SIZE: Record<string, number> = {
   root: 88,
   keystone: 64,
   notable: 46,
