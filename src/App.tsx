@@ -115,7 +115,7 @@ function buildSeedData(): { nodes: SkillNode[]; edges: SkillEdge[] } {
 
 // ─── Inner component ──────────────────────────────────────────────────────────
 function SkillTreeInner() {
-  const { screenToFlowPosition, fitView, setCenter, getViewport, getNode } = useReactFlow<SkillNode, SkillEdge>();
+  const { screenToFlowPosition, fitView, setCenter, getNode } = useReactFlow<SkillNode, SkillEdge>();
 
   const saved = useMemo(() => loadFromStorage(), []);
   const seed  = useMemo(() => buildSeedData(), []);
@@ -132,6 +132,7 @@ function SkillTreeInner() {
 
   // ── Center on selection ───────────────────────────────────────────────────
   const centerDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const viewportZoomRef = useRef(1);
 
   useEffect(() => {
     if (centerDebounceRef.current !== null) { clearTimeout(centerDebounceRef.current); centerDebounceRef.current = null; }
@@ -142,14 +143,13 @@ function SkillTreeInner() {
       const node = getNode(selectedNodeId);
       if (!node) return;
       const size = TIER_SIZE[node.data.tier] ?? 32;
-      const { zoom } = getViewport();
-      setCenter(node.position.x + size / 2, node.position.y + size / 2, { zoom, duration: 350 });
+      setCenter(node.position.x + size / 2, node.position.y + size / 2, { zoom: viewportZoomRef.current, duration: 350 });
     }, 80);
 
     return () => {
       if (centerDebounceRef.current !== null) { clearTimeout(centerDebounceRef.current); centerDebounceRef.current = null; }
     };
-  }, [selectedNodeId, getNode, setCenter, getViewport]);
+  }, [selectedNodeId, getNode, setCenter]);
 
   // ── Undo / Redo ────────────────────────────────────────────────────────────
   const historyRef  = useRef<{ nodes: SkillNode[]; edges: SkillEdge[] }[]>([]);
@@ -371,10 +371,10 @@ function SkillTreeInner() {
           onConnectEnd={onConnectEnd}
           onNodeClick={onNodeClick}
           onPaneClick={onPaneClick}
+          onMove={(_, vp) => { viewportZoomRef.current = vp.zoom; }}
           connectionMode={ConnectionMode.Loose}
           deleteKeyCode={null}
-          fitView
-          fitViewOptions={{ padding: 0.12, maxZoom: 0.8 }}
+          zoomOnDoubleClick={false}
           minZoom={0.08}
           maxZoom={3}
           onlyRenderVisibleElements
