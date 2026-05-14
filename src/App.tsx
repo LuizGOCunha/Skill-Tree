@@ -25,18 +25,61 @@ import type { SkillNode, SkillEdge, SkillData } from './types';
 const nodeTypes = { skill: SkillNodeComponent };
 const edgeTypes = { skill: SkillEdgeComponent };
 
-// ─── Persistence ─────────────────────────────────────────────────────────────
-const STORAGE_KEY = 'skill-tree-v2';
+// ─── Session persistence (IndexedDB) ─────────────────────────────────────────
+// We store both the FileSystemFileHandle (for future saves) and the tree content
+// (for startup restore). Reading from the handle requires file permission which
+// may not be granted automatically on app restart, so we never rely on it for
+// loading — only for writing.
+const META_DB    = 'skill-tree-meta';
+const META_STORE = 'session';
 
-function saveToStorage(nodes: SkillNode[], edges: SkillEdge[]) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ nodes, edges })); } catch { /* noop */ }
+function openMetaDB(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(META_DB, 2);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (db.objectStoreNames.contains('handles')) db.deleteObjectStore('handles');
+      if (!db.objectStoreNames.contains(META_STORE)) db.createObjectStore(META_STORE);
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror   = () => reject(req.error);
+  });
 }
 
-function loadFromStorage(): { nodes: SkillNode[]; edges: SkillEdge[] } | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch { return null; }
+async function persistSession(
+  handle: FileSystemFileHandle,
+  nodes: SkillNode[],
+  edges: SkillEdge[],
+): Promise<void> {
+  const db = await openMetaDB();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(META_STORE, 'readwrite');
+    const store = tx.objectStore(META_STORE);
+    store.put(handle,          'handle');
+    store.put({ nodes, edges }, 'content');
+    tx.oncomplete = () => resolve();
+    tx.onerror    = () => reject(tx.error);
+  });
+}
+
+async function restoreSession(): Promise<{
+  handle: FileSystemFileHandle;
+  nodes: SkillNode[];
+  edges: SkillEdge[];
+} | null> {
+  const db = await openMetaDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(META_STORE, 'readonly');
+    const store = tx.objectStore(META_STORE);
+    const hReq = store.get('handle');
+    const cReq = store.get('content');
+    tx.oncomplete = () => {
+      const handle  = hReq.result  as FileSystemFileHandle | undefined;
+      const content = cReq.result  as { nodes: SkillNode[]; edges: SkillEdge[] } | undefined;
+      resolve(handle && content ? { handle, ...content } : null);
+    };
+    tx.onerror = () => reject(tx.error);
+  });
 }
 
 // ─── Radial auto-layout ───────────────────────────────────────────────────────
@@ -117,13 +160,26 @@ function buildSeedData(): { nodes: SkillNode[]; edges: SkillEdge[] } {
 function SkillTreeInner() {
   const { screenToFlowPosition, fitView, setCenter, getNode } = useReactFlow<SkillNode, SkillEdge>();
 
-  const saved = useMemo(() => loadFromStorage(), []);
-  const seed  = useMemo(() => buildSeedData(), []);
+  const seed = useMemo(() => buildSeedData(), []);
 
-  const [nodes, setNodes, onNodesChange] = useNodesState<SkillNode>(saved?.nodes ?? seed.nodes);
-  const [edges, setEdges, onEdgesChange] = useEdgesState<SkillEdge>(saved?.edges ?? seed.edges);
+  const [nodes, setNodes, onNodesChange] = useNodesState<SkillNode>(seed.nodes);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<SkillEdge>(seed.edges);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [affinityMode, setAffinityMode]     = useState(false);
+  const [fileHandle, setFileHandle]         = useState<FileSystemFileHandle | null>(null);
+  const [saveFlash, setSaveFlash]           = useState(false);
+
+  // Restore last session on startup
+  useEffect(() => {
+    restoreSession().then(session => {
+      if (!session) return;
+      setFileHandle(session.handle);
+      setNodes(session.nodes);
+      setEdges(session.edges);
+      setTimeout(() => fitView({ padding: 0.12, duration: 700 }), 30);
+    }).catch(() => {});
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const selectedNode = useMemo(
     () => nodes.find(n => n.id === selectedNodeId) ?? null,
@@ -189,15 +245,13 @@ function SkillTreeInner() {
     setSelectedNodeId(null);
   }, [setNodes, setEdges]);
 
-  // Auto-save
-  useEffect(() => {
-    const id = setTimeout(() => saveToStorage(nodes, edges), 500);
-    return () => clearTimeout(id);
-  }, [nodes, edges]);
-
   // Keyboard handler — Delete/Backspace, Ctrl+Z, Ctrl+Y / Ctrl+Shift+Z
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
+      if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === 's') {
+        e.preventDefault(); onSaveRef.current(); return;
+      }
+
       const tag = (e.target as HTMLElement).tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
@@ -301,37 +355,97 @@ function SkillTreeInner() {
   }, [setNodes, edges, fitView]);
 
   const onReset = useCallback(() => {
-    if (!confirm('Reset to the example tree? Unsaved changes will be lost.')) return;
+    if (!confirm('Reset to a blank tree? Unsaved changes will be lost.')) return;
     const { nodes: sn, edges: se } = buildSeedData();
-    setNodes(sn); setEdges(se); setSelectedNodeId(null);
+    setNodes(sn); setEdges(se); setSelectedNodeId(null); setFileHandle(null);
     setTimeout(() => fitView({ padding: 0.12, duration: 700 }), 30);
   }, [setNodes, setEdges, fitView]);
 
-  const onExport = useCallback(() => {
-    const blob = new Blob([JSON.stringify({ nodes, edges }, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    Object.assign(document.createElement('a'), { href: url, download: 'skill-tree.json' }).click();
-    URL.revokeObjectURL(url);
-  }, [nodes, edges]);
+  const flash = useCallback(() => {
+    setSaveFlash(true);
+    setTimeout(() => setSaveFlash(false), 1200);
+  }, []);
 
-  const onLoadFromFile = useCallback(() => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.json';
-    input.addEventListener('change', () => {
-      const file = input.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        try {
-          const { nodes: ns, edges: es } = JSON.parse(ev.target!.result as string);
-          setNodes(ns); setEdges(es); setSelectedNodeId(null);
-          setTimeout(() => fitView({ padding: 0.12, duration: 700 }), 30);
-        } catch { alert('Could not parse skill tree file.'); }
-      };
-      reader.readAsText(file);
-    });
-    input.click();
+  const onSaveAs = useCallback(async () => {
+    const content = JSON.stringify({ nodes, edges }, null, 2);
+    const ts = new Date().toISOString().slice(0, 16).replace('T', '_').replace(':', '-');
+    const defaultName = `my-skilltree_${ts}.json`;
+    if ('showSaveFilePicker' in window) {
+      try {
+        const handle = await (window as any).showSaveFilePicker({
+          suggestedName: defaultName,
+          types: [{ description: 'Skill Tree JSON', accept: { 'application/json': ['.json'] } }],
+        });
+        setFileHandle(handle);
+        const writable = await handle.createWritable();
+        await writable.write(content);
+        await writable.close();
+        persistSession(handle, nodes, edges).catch(() => {});
+        flash();
+      } catch (err) {
+        if ((err as any).name !== 'AbortError') console.error(err);
+      }
+    } else {
+      const blob = new Blob([content], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      Object.assign(document.createElement('a'), { href: url, download: defaultName }).click();
+      URL.revokeObjectURL(url);
+      flash();
+    }
+  }, [nodes, edges, flash]);
+
+  const onSave = useCallback(async () => {
+    if (!fileHandle) { onSaveAs(); return; }
+    const content = JSON.stringify({ nodes, edges }, null, 2);
+    try {
+      const writable = await fileHandle.createWritable();
+      await writable.write(content);
+      await writable.close();
+      persistSession(fileHandle, nodes, edges).catch(() => {});
+      flash();
+    } catch {
+      onSaveAs();
+    }
+  }, [fileHandle, nodes, edges, onSaveAs, flash]);
+
+  // Stable ref so the keyboard handler doesn't re-register on every node change
+  const onSaveRef = useRef(onSave);
+  useEffect(() => { onSaveRef.current = onSave; }, [onSave]);
+
+  const onLoadFromFile = useCallback(async () => {
+    if ('showOpenFilePicker' in window) {
+      try {
+        const [handle] = await (window as any).showOpenFilePicker({
+          types: [{ description: 'Skill Tree JSON', accept: { 'application/json': ['.json'] } }],
+        });
+        setFileHandle(handle);
+        const file = await handle.getFile();
+        const { nodes: ns, edges: es } = JSON.parse(await file.text());
+        setNodes(ns); setEdges(es); setSelectedNodeId(null);
+        persistSession(handle, ns, es).catch(() => {});
+        setTimeout(() => fitView({ padding: 0.12, duration: 700 }), 30);
+      } catch (err) {
+        if ((err as any).name !== 'AbortError') alert('Could not parse skill tree file.');
+      }
+    } else {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '.json';
+      input.addEventListener('change', () => {
+        const file = input.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const { nodes: ns, edges: es } = JSON.parse(ev.target!.result as string);
+            setNodes(ns); setEdges(es); setSelectedNodeId(null);
+            setTimeout(() => fitView({ padding: 0.12, duration: 700 }), 30);
+          } catch { alert('Could not parse skill tree file.'); }
+        };
+        reader.readAsText(file);
+      });
+      input.click();
+    }
   }, [setNodes, setEdges, fitView]);
 
   return (
@@ -354,8 +468,23 @@ function SkillTreeInner() {
         </div>
         <div className="toolbar__secondary">
           <button className="btn btn--ghost" onClick={onReset}>Reset</button>
-          <button className="btn btn--file" onClick={onExport} title="Save skill tree as a .json file on your computer">💾 Save to file</button>
-          <button className="btn btn--file" onClick={onLoadFromFile} title="Load a previously saved .json file">📂 Load from file</button>
+          <span
+            className={`toolbar__file-badge${fileHandle ? '' : ' toolbar__file-badge--unsaved'}`}
+            title={fileHandle ? `Ctrl+S saves to: ${fileHandle.name}` : 'Not saved to a file yet — click Save to choose a location'}
+          >
+            {fileHandle ? fileHandle.name : 'Unsaved'}
+          </span>
+          <button
+            className={`btn btn--file${saveFlash ? ' btn--saved' : ''}`}
+            onClick={onSave}
+            title={fileHandle ? `Save to ${fileHandle.name} (Ctrl+S)` : 'Choose where to save (Ctrl+S)'}
+          >
+            💾 {saveFlash ? 'Saved!' : 'Save'}
+          </button>
+          <button className="btn btn--file" onClick={onSaveAs} title="Save to a new file">
+            Save As
+          </button>
+          <button className="btn btn--file" onClick={onLoadFromFile} title="Load a .json skill tree file">📂 Load</button>
         </div>
       </header>
 
