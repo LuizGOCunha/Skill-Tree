@@ -2,14 +2,14 @@ import { memo } from 'react';
 import { BaseEdge, getBezierPath, type EdgeProps } from '@xyflow/react';
 import type { SkillEdge } from '../types';
 
-export const SkillEdgeComponent = memo(({
+function SkillEdgeInner({
   id,
   sourceX, sourceY,
   targetX, targetY,
   sourcePosition, targetPosition,
   data,
   selected,
-}: EdgeProps<SkillEdge>) => {
+}: EdgeProps<SkillEdge>) {
   const [edgePath] = getBezierPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition });
   const isAffinity = data?.kind === 'affinity';
 
@@ -28,6 +28,17 @@ export const SkillEdgeComponent = memo(({
       interactionWidth={20}
     />
   );
-});
+}
+
+export const SkillEdgeComponent = memo(SkillEdgeInner, (prev, next) =>
+  prev.sourceX === next.sourceX &&
+  prev.sourceY === next.sourceY &&
+  prev.targetX === next.targetX &&
+  prev.targetY === next.targetY &&
+  prev.sourcePosition === next.sourcePosition &&
+  prev.targetPosition === next.targetPosition &&
+  prev.selected === next.selected &&
+  prev.data === next.data
+);
 
 SkillEdgeComponent.displayName = 'SkillEdge';

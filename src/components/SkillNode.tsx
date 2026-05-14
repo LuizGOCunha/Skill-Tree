@@ -9,7 +9,7 @@ export const TIER_SIZE: Record<string, number> = {
   small: 32,
 };
 
-export const SkillNodeComponent = memo(({ data, selected }: NodeProps<SkillNode>) => {
+function SkillNodeInner({ data, selected }: NodeProps<SkillNode>) {
   const size = TIER_SIZE[data.tier] ?? 32;
 
   return (
@@ -34,6 +34,10 @@ export const SkillNodeComponent = memo(({ data, selected }: NodeProps<SkillNode>
       )}
     </div>
   );
-});
+}
+
+export const SkillNodeComponent = memo(SkillNodeInner, (prev, next) =>
+  prev.selected === next.selected && prev.data === next.data
+);
 
 SkillNodeComponent.displayName = 'SkillNode';

@@ -115,7 +115,7 @@ function buildSeedData(): { nodes: SkillNode[]; edges: SkillEdge[] } {
 
 // ─── Inner component ──────────────────────────────────────────────────────────
 function SkillTreeInner() {
-  const { screenToFlowPosition, fitView, setCenter, setViewport, getViewport, getNode } = useReactFlow<SkillNode, SkillEdge>();
+  const { screenToFlowPosition, fitView, setCenter, getViewport, getNode } = useReactFlow<SkillNode, SkillEdge>();
 
   const saved = useMemo(() => loadFromStorage(), []);
   const seed  = useMemo(() => buildSeedData(), []);
@@ -130,58 +130,26 @@ function SkillTreeInner() {
     [nodes, selectedNodeId],
   );
 
-  // ── Selection zoom ─────────────────────────────────────────────────────────
-  const savedViewportRef        = useRef<{ x: number; y: number; zoom: number } | null>(null);
-  const prevSelectedIdRef       = useRef<string | null>(null);
-  const switchTimerRef          = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const viewportClearTimerRef   = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const ZOOM_IN       = 1.4;
-  const ZOOM_DURATION = 350;
+  // ── Center on selection ───────────────────────────────────────────────────
+  const centerDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    // Cancel any pending timers from the previous selection state
-    if (switchTimerRef.current !== null) {
-      clearTimeout(switchTimerRef.current);
-      switchTimerRef.current = null;
-    }
-    if (viewportClearTimerRef.current !== null) {
-      clearTimeout(viewportClearTimerRef.current);
-      viewportClearTimerRef.current = null;
-    }
+    if (centerDebounceRef.current !== null) { clearTimeout(centerDebounceRef.current); centerDebounceRef.current = null; }
+    if (!selectedNodeId) return;
 
-    if (selectedNodeId) {
+    centerDebounceRef.current = setTimeout(() => {
+      centerDebounceRef.current = null;
       const node = getNode(selectedNodeId);
       if (!node) return;
       const size = TIER_SIZE[node.data.tier] ?? 32;
-      const cx = node.position.x + size / 2;
-      const cy = node.position.y + size / 2;
+      const { zoom } = getViewport();
+      setCenter(node.position.x + size / 2, node.position.y + size / 2, { zoom, duration: 350 });
+    }, 80);
 
-      if (prevSelectedIdRef.current !== null && prevSelectedIdRef.current !== selectedNodeId) {
-        // Switching nodes: zoom out to saved viewport, then zoom in on new node
-        if (savedViewportRef.current) setViewport(savedViewportRef.current, { duration: ZOOM_DURATION });
-        switchTimerRef.current = setTimeout(() => {
-          switchTimerRef.current = null;
-          setCenter(cx, cy, { zoom: ZOOM_IN, duration: ZOOM_DURATION });
-        }, ZOOM_DURATION + 50);
-      } else {
-        // First selection (or rapid re-selection after deselect): capture viewport only if
-        // no valid base is already saved — preserves the real base across rapid deselect→select
-        if (!savedViewportRef.current) savedViewportRef.current = getViewport();
-        setCenter(cx, cy, { zoom: ZOOM_IN, duration: ZOOM_DURATION });
-      }
-      prevSelectedIdRef.current = selectedNodeId;
-    } else {
-      // Deselection: start zoom-out but delay clearing the saved viewport so a rapid
-      // re-selection (e.g. double-click creating a node) still has the correct base
-      if (savedViewportRef.current) setViewport(savedViewportRef.current, { duration: ZOOM_DURATION });
-      prevSelectedIdRef.current = null;
-      viewportClearTimerRef.current = setTimeout(() => {
-        savedViewportRef.current = null;
-        viewportClearTimerRef.current = null;
-      }, ZOOM_DURATION + 100);
-    }
-  }, [selectedNodeId, getNode, setCenter, setViewport, getViewport]);
+    return () => {
+      if (centerDebounceRef.current !== null) { clearTimeout(centerDebounceRef.current); centerDebounceRef.current = null; }
+    };
+  }, [selectedNodeId, getNode, setCenter, getViewport]);
 
   // ── Undo / Redo ────────────────────────────────────────────────────────────
   const historyRef  = useRef<{ nodes: SkillNode[]; edges: SkillEdge[] }[]>([]);
@@ -409,6 +377,7 @@ function SkillTreeInner() {
           fitViewOptions={{ padding: 0.12, maxZoom: 0.8 }}
           minZoom={0.08}
           maxZoom={3}
+          onlyRenderVisibleElements
           proOptions={{ hideAttribution: true }}
         >
           <Background variant={BackgroundVariant.Dots} gap={28} size={1.2} color="rgba(180,130,60,0.15)" />
